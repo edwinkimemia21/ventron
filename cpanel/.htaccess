@@ -1,0 +1,54 @@
+# Ventron — cPanel public_html .htaccess
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Force HTTPS (uncomment after SSL is active)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# Canonical: redirect /page.php -> /page for public pages (api/admin/uploads keep .php).
+# REDIRECT_STATUS guard is critical: without it, the extensionless rewrite below
+# re-triggers this rule on the internal subrequest -> infinite redirect loop.
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^(about|services|projects|project|industries|capabilities|equipment|equipment-item|insights|article|contact|quote|quality|hse|privacy|terms)\.php$ /$1 [R=301,L]
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteRule ^index\.php$ / [R=301,L]
+
+# Pretty URLs (internal rewrites, query strings preserved)
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^services/([^/]+)/?$ service.php?slug=$1 [L,QSA]
+RewriteRule ^projects/([^/]+)/?$ project.php?slug=$1 [L,QSA]
+RewriteRule ^insights/([^/]+)/?$ article.php?slug=$1 [L,QSA]
+RewriteRule ^equipment/([^/]+)/?$ equipment-item.php?slug=$1 [L,QSA]
+
+# Extensionless URLs: /about -> /about.php (only when the .php file exists)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}\.php -f
+RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
+
+# Security headers (mirrors next.config.mjs)
+<IfModule mod_headers.c>
+Header always set X-Frame-Options "DENY"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# Protect includes / database
+<FilesMatch "^(config|db|helpers|auth)\.php$">
+Require all denied
+</FilesMatch>
+RedirectMatch 403 ^/(includes|database)/.*$
+
+# Cache static assets
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/jpg "access plus 30 days"
+ExpiresByType image/jpeg "access plus 30 days"
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType text/css "access plus 7 days"
+ExpiresByType application/javascript "access plus 7 days"
+</IfModule>

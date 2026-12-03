@@ -1,0 +1,79 @@
+VENTRON — cPanel deployment (PHP + MySQL, no Node.js required)
+============================================================
+
+WHAT THIS IS
+-----------
+`cpanel/` is a full PHP port of the Next.js site. Upload its CONTENTS to
+public_html (not the folder itself). Keeps: public pages, contact/quote/
+newsletter/job forms, file uploads, admin panel, MySQL database.
+
+1) CREATE DATABASE (cPanel > MySQL Databases)
+---------------------------------------------
+- Create database, e.g. ventron_db
+- Create user, e.g. ventron_user + strong password, grant ALL PRIVILEGES
+- phpMyAdmin > select DB > Import > database/schema.sql > Go
+- Import > database/seed.sql > Go  (services, industries, equipment, stats, settings)
+- Import > database/seed-projects.sql > Go  (all 7 portfolio projects, full depth)
+- Import > database/seed-articles.sql > Go  (all 6 insight articles, full depth)
+
+2) UPLOAD FILES (cPanel > File Manager)
+---------------------------------------
+- Upload everything inside cpanel/ to public_html/
+  (index.php, .htaccess, robots.txt, llms.txt, includes/, api/, admin/, assets/, uploads/, etc.)
+- File Manager hides dotfiles: Settings (top-right) > Show Hidden Files, else
+  .htaccess will be silently skipped and clean URLs will 404.
+- Images already included at root (required for logo/hero/cards/OG previews):
+  ventron-logo.png, hero.png, heroimage.jpg, whyus.png, fav.jpg, og-image.jpg, commercial.jpg, fire.jpg,
+  industrial.jpg, lpg.jpg, mechanical.jpg, oil.jpg, petrol-storage.jpg,
+  procurement.jpg, utilities.jpg — confirm they open in browser.
+- Permissions: uploads/ = 755 (writable). uploads/.htaccess already blocks PHP execution.
+
+3) CONFIGURE (edit public_html/includes/config.php)
+---------------------------------------------------
+DB_HOST (usually localhost), DB_NAME, DB_USER, DB_PASS
+SITE_URL = https://yourdomain.com  (no trailing slash)
+ADMIN_EMAIL / ADMIN_PASSWORD (used to bootstrap first SUPER_ADMIN)
+EMAIL_FROM, SMTP_HOST/PORT/USER/PASS (or leave SMTP empty to use cPanel mail())
+APP_SECRET = long random string
+
+4) FIRST LOGIN
+--------------
+- Visit https://yourdomain.com/admin/login.php
+- Sign in with ADMIN_EMAIL / ADMIN_PASSWORD (auto-provisions SUPER_ADMIN)
+- Dashboard > if empty, "Load starter content" runs database/seed.sql
+- Admin > Settings > change password immediately + set hero text + stats
+- Test: /contact submit -> appears in Admin > Enquiries
+- Test: /quote with attachment -> Admin > Quotes, file in /uploads/
+
+5) PRETTY URLS + SSL
+--------------------
+- .htaccess already maps /services/slug -> service.php?slug= etc. Requires mod_rewrite (standard).
+- cPanel > SSL/TLS Status > AutoSSL, then uncomment Force-HTTPS block in .htaccess.
+- Security headers (X-Frame-Options etc.) already set in .htaccess.
+
+6) EMAIL
+--------
+- Create info@yourdomain mailbox in cPanel > Email Accounts.
+- Set EMAIL_FROM to that mailbox. PHP mail() works out of box on most hosts.
+- For SMTP auth, install PHPMailer (optional) or set SMTP_* to your provider.
+
+TROUBLESHOOTING
+---------------
+- "Database unreachable": wrong DB_* in config.php or schema.sql not imported.
+- Blank page: check cPanel > Errors, ensure PHP 8.1+ (Select PHP Version).
+- Uploads fail: uploads/ must be writable; max 10MB (php.ini upload_max_filesize).
+- 404 on /services/x: .htaccess not applied — confirm uploaded to public_html root.
+
+STRUCTURE
+---------
+/ about.php services.php service.php projects.php project.php
+ industries.php capabilities.php equipment.php insights.php article.php
+ contact.php quote.php quality.php hse.php privacy.php terms.php
+/includes/config.php db.php helpers.php auth.php header.php footer.php
+/api/contact quote.php quote-upload.php newsletter.php apply.php
+/admin/login.php index.php inquiries.php quotes.php projects.php project-edit.php
+ services.php service-edit.php industries.php industry-edit.php articles.php
+ article-edit.php equipment.php equipment-edit.php jobs.php job-edit.php
+ settings.php seed.php uploads.php _head.php _foot.php _form.php _icons.php
+/database/schema.sql seed.sql seed-projects.sql seed-articles.sql
+/includes/services-rich.php (all 8 service detail pages, full content)
